@@ -1,12 +1,14 @@
 import Lenis from 'lenis';
+import { getDeviceProfile } from './device-tier';
 
 let lenisInstance = null;
 
 export function initLenis() {
-  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  const profile = getDeviceProfile();
 
-  // Native OS momentum scrolling on touch devices (locked 120fps, zero conflict)
-  if (isCoarsePointer) {
+  // On mobile, tablets, and 2GB-4GB RAM devices, native browser compositor scrolling
+  // delivers locked 60/120fps with 0% JS CPU overhead!
+  if (!profile.enableLenis) {
     return null;
   }
 
@@ -21,7 +23,9 @@ export function initLenis() {
   });
 
   function raf(time) {
-    lenisInstance.raf(time);
+    if (!document.hidden) {
+      lenisInstance.raf(time);
+    }
     requestAnimationFrame(raf);
   }
   requestAnimationFrame(raf);

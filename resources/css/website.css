@@ -148,18 +148,35 @@ body {
 
 /* 3. Smart Floating Navigation */
 #website-nav {
-    transition: background-color 350ms ease, border-color 350ms ease, transform 420ms var(--menu-ease-expo), backdrop-filter 350ms ease;
+    transition: background-color 300ms ease, border-color 300ms ease, transform 380ms var(--menu-ease-expo);
     will-change: transform;
 }
 #website-nav.nav-scrolled {
-    background-color: rgba(5, 20, 17, 0.88);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background-color: rgba(5, 20, 17, 0.90);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom-color: rgba(201, 160, 80, 0.22);
     box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
 }
+html[data-device-tier="potato"] #website-nav.nav-scrolled {
+    background-color: rgba(5, 20, 17, 0.97);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
 #website-nav.nav-hidden {
     transform: translateY(-105%);
+}
+
+/* Native GPU magnetic hover glide (zero-GSAP) */
+.menu-magnetic {
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms ease, border-color 220ms ease, color 220ms ease, filter 220ms ease;
+}
+
+/* Skip off-screen layout, style, and paint on below-the-fold sections (huge win on 2GB devices) */
+.menu-cv-auto {
+    width: 100%;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 720px;
 }
 
 /* 4. Crisp, High-Craft Editorial ScrollReveal System (Pure GPU Transforms) */

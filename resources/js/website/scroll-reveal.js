@@ -1,8 +1,6 @@
 /**
- * MENU — Crisp, Refined Content Reveal Engine
- * - Uses native IntersectionObserver (zero scroll-event jank!)
- * - Reveals cleanly once when entering bottom 88% of viewport so content NEVER
- *   flashes blank or disappears when reading/scrolling back up.
+ * MENU — Ultra-Light Native IntersectionObserver Content Reveal
+ * - Releases GPU `will-change` immediately after reveal completes (saves huge VRAM on 2GB devices!)
  */
 export function initScrollReveal() {
   const elements = Array.from(document.querySelectorAll('[data-reveal]'));
@@ -11,44 +9,54 @@ export function initScrollReveal() {
   elements.forEach((el) => {
     const delay = el.getAttribute('data-delay');
     const duration = el.getAttribute('data-duration');
-    if (delay) el.style.setProperty('--reveal-delay', `${Math.min(parseInt(delay, 10) || 0, 260)}ms`);
+    if (delay) el.style.setProperty('--reveal-delay', `${Math.min(parseInt(delay, 10) || 0, 240)}ms`);
     if (duration) el.style.setProperty('--reveal-duration', `${duration}ms`);
   });
 
+  function reveal(el, observer) {
+    if (el.classList.contains('is-revealed')) return;
+    el.classList.add('is-revealed');
+    if (observer) observer.unobserve(el);
+    // Drop compositor layer promotion once transition finishes so 2GB devices reclaim layer VRAM!
+    setTimeout(() => {
+      el.style.willChange = 'auto';
+    }, 950);
+  }
+
   function startObserver() {
     if (!('IntersectionObserver' in window)) {
-      elements.forEach((el) => el.classList.add('is-revealed'));
+      elements.forEach((el) => reveal(el, null));
       return;
     }
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add('is-revealed');
-          observer.unobserve(entry.target);
+          reveal(entry.target, observer);
         }
       });
     }, {
       root: null,
-      rootMargin: '0px 0px -8% 0px',
+      rootMargin: '0px 0px -6% 0px',
       threshold: 0.01,
     });
 
     elements.forEach((el) => observer.observe(el));
 
-    // Bottom-of-page & fast-scroll safety net
+    // Bottom-of-page safety net
+    let ticking = false;
     window.addEventListener('scroll', () => {
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      const scrollY = window.scrollY || 0;
-      const docH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-      if (docH - (scrollY + vh) < 120) {
-        elements.forEach((el) => {
-          if (!el.classList.contains('is-revealed')) {
-            el.classList.add('is-revealed');
-            observer.unobserve(el);
-          }
-        });
-      }
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const scrollY = window.scrollY || 0;
+        const docH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+        if (docH - (scrollY + vh) < 120) {
+          elements.forEach((el) => reveal(el, observer));
+        }
+      });
     }, { passive: true });
   }
 
@@ -56,6 +64,6 @@ export function initScrollReveal() {
     startObserver();
   } else {
     window.addEventListener('menu_preloader_done', startObserver, { once: true });
-    setTimeout(startObserver, 1100);
+    setTimeout(startObserver, 950);
   }
 }

@@ -1,10 +1,11 @@
 /**
- * MENU — Full 1920x1080 Scene 4 Meal Box ImageBitmap Engine
- * - 1 single lazy `.pack` HTTP request (0 bytes until scrolled within 500px!)
- * - 60 Full 1080p quality-85 frames decoded off-main-thread -> 0.15ms GPU blit
- * - Pure scroll-driven compositor RAF (zero GSAP ScrollTrigger overhead)
+ * MENU — Universal Bounded-VRAM Scene 4 Gourmet Box Engine
+ * - Lazy-fetches 1 single `box-1080p.pack` ONLY when scrolled near
+ * - Bounded LRU `SlidingBitmapCache` (`6–16` GPU bitmaps max) + `bitmap.close()`
+ * - Purges GPU VRAM automatically when scrolled away
  */
-import { loadFramePack } from './pack-loader';
+import { fetchPackBlobs, SlidingBitmapCache } from './pack-loader';
+import { getDeviceProfile } from './device-tier';
 
 function clamp(v, min, max) {
   return v < min ? min : (v > max ? max : v);
@@ -13,6 +14,8 @@ function clamp(v, min, max) {
 export function initBoxScrollEngine() {
   const containers = Array.from(document.querySelectorAll('[data-box-scrub]'));
   if (!containers.length) return;
+
+  const profile = getDeviceProfile();
 
   containers.forEach((container) => {
     const canvas = container.querySelector('canvas');
@@ -24,22 +27,51 @@ export function initBoxScrollEngine() {
     if (!ctx) return;
 
     const TOTAL_FRAMES = 60;
-    const frames = new Array(TOTAL_FRAMES);
     let targetProgress = 0;
     let currentProgress = 0;
+    let lastProgress = 0;
+    let scrollDir = 1;
     let lastDrawn = -1;
     let visible = false;
     let loaded = false;
     let rafId = null;
+    let decodeTarget = { width: 1280, height: 720 };
+
+    const cache = new SlidingBitmapCache({
+      totalFrames: TOTAL_FRAMES,
+      maxBitmaps: profile.boxMaxBitmaps,
+      maxConcurrent: profile.maxConcurrentDecodes,
+      getTargetSize: () => decodeTarget,
+      onFrameReady: (idx) => {
+        if (idx === 0 && poster && poster.style.opacity !== '0') {
+          draw(Math.round(currentProgress * (TOTAL_FRAMES - 1)));
+          poster.style.opacity = '0';
+        } else {
+          const curIdx = Math.round(currentProgress * (TOTAL_FRAMES - 1));
+          if (Math.abs(idx - curIdx) <= 2) {
+            draw(curIdx);
+          }
+        }
+      },
+    });
 
     let lastW = 0;
     function resize(force = false) {
       const rect = container.getBoundingClientRect();
       if (!force && Math.abs(rect.width - lastW) < 4) return;
       lastW = rect.width;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.min(1440, Math.max(320, Math.round(rect.width * dpr)));
-      canvas.height = Math.min(900, Math.max(200, Math.round(rect.height * dpr)));
+      const dpr = Math.min(window.devicePixelRatio || 1, profile.maxDpr);
+      const cw = Math.min(1440, Math.max(320, Math.round(rect.width * dpr)));
+      const ch = Math.min(900, Math.max(200, Math.round(rect.height * dpr)));
+      canvas.width = cw;
+      canvas.height = ch;
+
+      const coverScale = Math.max(cw / 1920, ch / 1080);
+      decodeTarget = {
+        width: Math.min(1440, Math.max(480, Math.round(1920 * coverScale))),
+        height: Math.min(810, Math.max(270, Math.round(1080 * coverScale))),
+      };
+
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       lastDrawn = -1;
@@ -49,25 +81,19 @@ export function initBoxScrollEngine() {
     let rTimer = null;
     window.addEventListener('resize', () => {
       clearTimeout(rTimer);
-      rTimer = setTimeout(() => resize(false), 140);
+      rTimer = setTimeout(() => resize(false), 150);
     }, { passive: true });
 
-    function getBest(idx) {
-      if (frames[idx]) return frames[idx];
-      for (let d = 1; d < TOTAL_FRAMES; d++) {
-        if (idx - d >= 0 && frames[idx - d]) return frames[idx - d];
-        if (idx + d < TOTAL_FRAMES && frames[idx + d]) return frames[idx + d];
-      }
-      return null;
-    }
-
     function draw(idx) {
-      const bmp = getBest(clamp(idx, 0, TOTAL_FRAMES - 1));
+      const clamped = clamp(idx, 0, TOTAL_FRAMES - 1);
+      cache.prioritizeWindow(clamped, scrollDir, profile.lookAhead, profile.lookBehind);
+      const bmp = cache.getNearest(clamped);
       if (!bmp) return;
+
       const cw = canvas.width;
       const ch = canvas.height;
-      const iw = bmp.width || bmp.naturalWidth || 1920;
-      const ih = bmp.height || bmp.naturalHeight || 1080;
+      const iw = bmp.width || bmp.naturalWidth || 1280;
+      const ih = bmp.height || bmp.naturalHeight || 720;
       const ratio = Math.max(cw / iw, ch / ih);
       const nw = iw * ratio;
       const nh = ih * ratio;
@@ -91,8 +117,14 @@ export function initBoxScrollEngine() {
       rafId = null;
       if (!visible) return;
       targetProgress = readProgress();
+      if (Math.abs(targetProgress - lastProgress) > 0.001) {
+        scrollDir = targetProgress >= lastProgress ? 1 : -1;
+        lastProgress = targetProgress;
+      }
+
+      const lerp = profile.tier === 'potato' ? 0.4 : 0.28;
       const diff = targetProgress - currentProgress;
-      currentProgress += diff * 0.28;
+      currentProgress += diff * lerp;
       if (Math.abs(diff) < 0.001) currentProgress = targetProgress;
 
       const idx = Math.round(currentProgress * (TOTAL_FRAMES - 1));
@@ -105,17 +137,15 @@ export function initBoxScrollEngine() {
       }
     }
 
-    function startPack() {
+    async function startPack() {
       if (loaded) return;
       loaded = true;
-      loadFramePack(packUrl, frames, 0, (idx) => {
-        if (idx === 0 && poster) {
-          draw(Math.round(currentProgress * (TOTAL_FRAMES - 1)));
-          poster.style.opacity = '0';
-        } else if (Math.abs(idx - Math.round(currentProgress * (TOTAL_FRAMES - 1))) <= 2) {
-          draw(idx);
-        }
-      }).catch(() => {});
+      try {
+        const blobs = await fetchPackBlobs(packUrl);
+        cache.mountBlobs(0, blobs);
+        cache.request(0, true);
+        draw(Math.round(currentProgress * (TOTAL_FRAMES - 1)));
+      } catch (_) {}
     }
 
     window.addEventListener('scroll', () => {
@@ -129,12 +159,15 @@ export function initBoxScrollEngine() {
           if (visible) {
             startPack();
             wake();
-          } else if (rafId) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
+          } else {
+            if (rafId) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            cache.purgeAll(Math.round(currentProgress * (TOTAL_FRAMES - 1)));
           }
         });
-      }, { rootMargin: '500px 0px 500px 0px' });
+      }, { rootMargin: '420px 0px 420px 0px' });
       obs.observe(container);
     } else {
       startPack();

@@ -56,7 +56,7 @@
                 </a>
 
                 <a href="{{ route('website.meal-plans') }}"
-                   class="menu-magnetic inline-flex items-center justify-center gap-2 px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-[#F5F2EA] font-semibold text-xs sm:text-sm tracking-[0.12em] uppercase border border-white/25 hover:border-[#C9A050]/60 backdrop-blur-md transition-all min-h-[48px]">
+                   class="menu-magnetic inline-flex items-center justify-center gap-2 px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-[#051411]/72 hover:bg-[#0B2822]/90 text-[#F5F2EA] font-semibold text-xs sm:text-sm tracking-[0.12em] uppercase border border-white/25 hover:border-[#C9A050]/60 transition-all min-h-[48px]">
                     <span>Meal Plans</span>
                 </a>
             </div>
@@ -144,7 +144,7 @@
 {{-- =========================================================================
      THREE EXPRESSIONS OF MENU
      ========================================================================= --}}
-<section class="relative py-20 sm:py-28 lg:py-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+<section class="menu-cv-auto relative py-20 sm:py-28 lg:py-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12 sm:mb-14">
         <div class="max-w-2xl">
             <span data-reveal="fade-up" class="text-[11px] uppercase tracking-[0.26em] text-[#C9A050] font-medium block mb-3">Our Services</span>
@@ -257,7 +257,7 @@
      LIVE SIGNATURE CREATIONS
      ========================================================================= --}}
 @if($featuredDishes->isNotEmpty())
-<section class="relative py-20 sm:py-28 lg:py-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+<section class="menu-cv-auto relative py-20 sm:py-28 lg:py-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14">
         <div>
             <span data-reveal="fade-up" class="text-[11px] uppercase tracking-[0.26em] text-[#C9A050] font-medium block mb-3">From Our Kitchen</span>
@@ -286,7 +286,7 @@
                              class="menu-card-img w-full h-full object-cover scale-[1.08] group-hover:scale-[1.15] transition-transform duration-700">
                     </div>
                     <div class="absolute inset-0 bg-gradient-to-t from-[#051411] via-transparent to-transparent pointer-events-none"></div>
-                    <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-[#051411]/85 backdrop-blur-md border border-[#C9A050]/30 text-[10px] font-semibold uppercase tracking-wider text-[#E6C988]">
+                    <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-[#051411]/92 border border-[#C9A050]/35 text-[10px] font-semibold uppercase tracking-wider text-[#E6C988]">
                         {{ $dish->slot }}
                     </span>
                 </div>
@@ -322,7 +322,7 @@
 {{-- =========================================================================
      SCENE 5: BESPOKE EVENTS & CANDLELIT BANQUET CINEMA
      ========================================================================= --}}
-<section class="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+<section class="menu-cv-auto relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
     <div data-reveal="curtain-expand" class="relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden border border-[#C9A050]/25 shadow-[0_30px_90px_rgba(0,0,0,0.7)] min-h-[440px] sm:min-h-[560px] flex items-end">
         <video data-ambient-video
                data-video-src="{{ asset('website/videos/banquet-loop.mp4') }}"
@@ -360,7 +360,7 @@
 {{-- =========================================================================
      CLOSING NUMBERS & INVITATION
      ========================================================================= --}}
-<section class="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+<section class="menu-cv-auto relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-16 sm:mb-20">
         <div data-reveal="counter-pop" class="menu-glass-subtle rounded-3xl p-5 sm:p-8 text-center">
             <span data-counter-target="{{ $totalDishes }}" data-counter-suffix="+" class="font-display text-3xl sm:text-5xl font-bold text-gold-gradient block tabular-nums">{{ $totalDishes }}+</span>
