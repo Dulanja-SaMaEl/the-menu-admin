@@ -4,7 +4,7 @@
     "name": "module.esm"
   },
   "resources/css/app.css": {
-    "file": "assets/app-thB74eAo.css",
+    "file": "assets/app-BV3wrRcJ.css",
     "name": "app",
     "names": [
       "app.css"
@@ -13,7 +13,7 @@
     "isEntry": true
   },
   "resources/css/website.css": {
-    "file": "assets/website-BAu0x6Je.css",
+    "file": "assets/website-BQVWUBMK.css",
     "name": "website",
     "names": [
       "website.css"
@@ -31,7 +31,7 @@
     ]
   },
   "resources/js/website.js": {
-    "file": "assets/website-BRjbOf_W.js",
+    "file": "assets/website-DOtuswe-.js",
     "name": "website",
     "src": "resources/js/website.js",
     "isEntry": true,

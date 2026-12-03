@@ -145,19 +145,28 @@ export function initInteractions() {
     shimmerCards.forEach((card) => shimmerObs.observe(card));
   }
 
-  // 6. Auto-Pause Ambient Videos When Off-Screen (Zero Wasted Battery/GPU)
+  // 6. Lazy-Load & Auto-Pause Ambient Videos When Off-Screen (0 bytes transferred until scrolled near!)
   const ambientVideos = document.querySelectorAll('video[data-ambient-video]');
   if (ambientVideos.length && 'IntersectionObserver' in window) {
     const vidObs = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         const video = entry.target;
         if (entry.isIntersecting) {
+          const lazySrc = video.getAttribute('data-video-src');
+          if (lazySrc && !video.dataset.loaded) {
+            video.dataset.loaded = 'true';
+            const srcEl = document.createElement('source');
+            srcEl.src = lazySrc;
+            srcEl.type = 'video/mp4';
+            video.appendChild(srcEl);
+            video.load();
+          }
           video.play().catch(() => {});
         } else {
           video.pause();
         }
       });
-    }, { rootMargin: '150px 0px 150px 0px' });
+    }, { rootMargin: '400px 0px 400px 0px' });
     ambientVideos.forEach((v) => vidObs.observe(v));
   }
 

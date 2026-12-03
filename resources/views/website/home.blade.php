@@ -282,7 +282,7 @@
                         <img src="{{ $dish->image_url }}"
                              alt="{{ $dish->name }}"
                              loading="lazy"
-                             onerror="this.src='{{ asset('website/frames/journey/frame_195.webp') }}'"
+                             onerror="this.src='{{ asset('website/frames/journey/frame_080.webp') }}'"
                              class="menu-card-img w-full h-full object-cover scale-[1.08] group-hover:scale-[1.15] transition-transform duration-700">
                     </div>
                     <div class="absolute inset-0 bg-gradient-to-t from-[#051411] via-transparent to-transparent pointer-events-none"></div>
@@ -325,14 +325,13 @@
 <section class="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
     <div data-reveal="curtain-expand" class="relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden border border-[#C9A050]/25 shadow-[0_30px_90px_rgba(0,0,0,0.7)] min-h-[440px] sm:min-h-[560px] flex items-end">
         <video data-ambient-video
-               autoplay
+               data-video-src="{{ asset('website/videos/banquet-loop.mp4') }}"
                muted
                loop
                playsinline
-               preload="metadata"
+               preload="none"
                poster="{{ asset('website/videos/banquet-poster.webp') }}"
                class="absolute inset-0 w-full h-full object-cover">
-            <source src="{{ asset('website/videos/banquet-loop.mp4') }}" type="video/mp4">
         </video>
 
         <div class="absolute inset-0 bg-gradient-to-t from-[#051411] via-[#051411]/60 to-[#051411]/20"></div>

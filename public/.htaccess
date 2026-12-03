@@ -65,6 +65,8 @@
     ExpiresByType image/avif "access plus 1 year"
     ExpiresByType image/svg+xml "access plus 1 year"
     ExpiresByType image/x-icon "access plus 1 year"
+    ExpiresByType video/mp4 "access plus 1 year"
+    ExpiresByType video/webm "access plus 1 year"
 
     # Web Fonts
     ExpiresByType font/woff2 "access plus 1 year"
@@ -86,7 +88,7 @@
     Header set Connection keep-alive
 
     # Static assets can be cached aggressively and marked immutable
-    <FilesMatch "\.(css|js|woff2|woff|ttf|otf|webp|avif|png|jpg|jpeg|gif|svg|ico)$">
+    <FilesMatch "\.(css|js|woff2|woff|ttf|otf|webp|avif|png|jpg|jpeg|gif|svg|ico|mp4|webm)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
         Header unset ETag
     </FilesMatch>

@@ -14,7 +14,7 @@
         currentPage: 1,
         perPage: 12,
         selectedDish: null,
-        fallbackImg: '{{ asset('website/frames/journey/frame_195.webp') }}',
+        fallbackImg: '{{ asset('website/frames/journey/frame_080.webp') }}',
         sortLabels: {
             featured: 'Top Rated',
             name: 'Name (A–Z)',

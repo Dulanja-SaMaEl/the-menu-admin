@@ -26,6 +26,7 @@ Route::post('/contact', [WebsiteController::class, 'submitContact'])
     ->middleware('throttle:10,1')
     ->name('website.contact.submit');
 Route::get('/faq', [WebsiteController::class, 'faq'])->name('website.faq');
+Route::get('/media/dish/{food}', [WebsiteController::class, 'dishThumb'])->name('website.dish.thumb');
 
 // Public Legal Pages (Google Play, Apple App Store & PDPA Compliance)
 Route::get('/terms', [WebsiteController::class, 'terms'])->name('terms');
