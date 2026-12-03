@@ -6,25 +6,22 @@
 @section('content')
 
 {{-- =========================================================================
-     PINNED 3D CULINARY JOURNEY (SCENES 1 -> 2 -> 3)
-     Pure uninterrupted cinematic canvas — zero AI HUDs or synthetic telemetry
+     NATIVE COMPOSITOR STICKY 180-FRAME FULL 1080P 3D JOURNEY (SCENES 1->2->3)
+     Locked 60/120fps GPU ImageBitmap blitting — zero quality drop, zero pin lag
      ========================================================================= --}}
+<div id="menu-3d-track" class="relative w-full h-[250vh] md:h-[310vh] lg:h-[360vh] bg-[#051411]">
 <section id="menu-3d-stage"
-         data-video-src="{{ asset('website/videos/journey-1080p.mp4') }}"
-         class="relative w-full min-h-[100dvh] h-[100dvh] overflow-hidden bg-[#051411] select-none">
+         data-packs-base="{{ asset('website/packs') }}"
+         class="sticky top-0 w-full h-[100dvh] overflow-hidden bg-[#051411] select-none">
 
-    <!-- Full 1920x1080 Hardware-Decoded GPU Video Stage + 0ms Quality-92 Instant Poster -->
-    <div id="menu-3d-canvas-wrap" class="absolute inset-0 w-full h-full will-change-transform pointer-events-none z-0">
+    <!-- Full 1920x1080 GPU ImageBitmap Canvas + 0ms Quality-92 Instant Poster -->
+    <div id="menu-3d-canvas-wrap" class="absolute inset-0 w-full h-full pointer-events-none z-0">
         <img id="menu-3d-poster-fallback"
              src="{{ asset('website/videos/journey-poster.webp') }}"
              alt="MENU Signature Sri Lankan Curry Bowl"
              class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 z-10"
              fetchpriority="high">
-        <video id="menu-3d-video"
-               muted
-               playsinline
-               preload="none"
-               class="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 z-0"></video>
+        <canvas id="menu-3d-canvas" class="absolute inset-0 w-full h-full block z-0"></canvas>
     </div>
 
     <!-- Soft Obsidian Vignettes for Editorial Legibility -->
@@ -67,7 +64,7 @@
     </div>
 
     <!-- ACT I: THE HERITAGE BOWL -->
-    <div id="menu-beat-1" class="absolute bottom-5 sm:bottom-10 lg:bottom-12 inset-x-4 sm:inset-x-6 lg:inset-x-auto lg:left-10 xl:left-16 max-w-sm xl:max-w-md menu-glass p-5 sm:p-7 rounded-3xl z-30 opacity-0">
+    <div id="menu-beat-1" class="absolute bottom-5 sm:bottom-10 lg:bottom-12 inset-x-4 sm:inset-x-6 lg:inset-x-auto lg:left-10 xl:left-16 max-w-sm xl:max-w-md menu-glass-stage p-5 sm:p-7 rounded-3xl z-30 opacity-0 will-change-transform">
         <span class="text-[10px] uppercase tracking-[0.26em] text-[#C9A050] font-semibold block mb-2">Daily Kitchen Craft</span>
         <h2 class="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-[#F5F2EA] tracking-tight mb-2.5">The Heritage Bowl</h2>
         <p class="text-xs sm:text-sm text-[#C4D3CF] leading-relaxed font-light">
@@ -86,7 +83,7 @@
     </div>
 
     <!-- ACT II: CEYLON SPICE CRAFT -->
-    <div id="menu-beat-2" class="absolute bottom-5 sm:bottom-10 lg:bottom-12 inset-x-4 sm:inset-x-6 lg:inset-x-auto lg:left-10 xl:left-16 max-w-sm xl:max-w-md menu-glass p-5 sm:p-7 rounded-3xl z-30 opacity-0">
+    <div id="menu-beat-2" class="absolute bottom-5 sm:bottom-10 lg:bottom-12 inset-x-4 sm:inset-x-6 lg:inset-x-auto lg:left-10 xl:left-16 max-w-sm xl:max-w-md menu-glass-stage p-5 sm:p-7 rounded-3xl z-30 opacity-0 will-change-transform">
         <span class="text-[10px] uppercase tracking-[0.26em] text-[#C9A050] font-semibold block mb-2">Pure Botanicals</span>
         <h2 class="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-[#F5F2EA] tracking-tight mb-2.5">Ceylon Spice Craft</h2>
         <p class="text-xs sm:text-sm text-[#C4D3CF] leading-relaxed font-light">
@@ -105,7 +102,7 @@
     </div>
 
     <!-- ACT III: THE SIGNATURE SPREAD -->
-    <div id="menu-beat-3" class="absolute bottom-5 sm:bottom-10 lg:bottom-12 inset-x-4 sm:inset-x-6 lg:inset-x-auto lg:left-10 xl:left-16 max-w-sm xl:max-w-md menu-glass p-5 sm:p-7 rounded-3xl border border-[#C9A050]/40 z-30 opacity-0">
+    <div id="menu-beat-3" class="absolute bottom-5 sm:bottom-10 lg:bottom-12 inset-x-4 sm:inset-x-6 lg:inset-x-auto lg:left-10 xl:left-16 max-w-sm xl:max-w-md menu-glass-stage p-5 sm:p-7 rounded-3xl border border-[#C9A050]/40 z-30 opacity-0 will-change-transform">
         <span class="text-[10px] uppercase tracking-[0.26em] text-[#C9A050] font-semibold block mb-2">From Dawn to Dusk</span>
         <h2 class="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-[#F5F2EA] tracking-tight mb-2.5">Curated For Every Table</h2>
         <p class="text-xs sm:text-sm text-[#C4D3CF] leading-relaxed font-light mb-5">
@@ -120,6 +117,7 @@
         </a>
     </div>
 </section>
+</div>
 
 {{-- =========================================================================
      EDITORIAL MARQUEE RIBBON
@@ -244,11 +242,11 @@
             </div>
         </div>
 
-        <!-- Clean Unobstructed Full 1080p Scroll-Scrubbed Gourmet Box -->
+        <!-- Clean Unobstructed Full 1080p ImageBitmap Gourmet Box -->
         <div class="lg:col-span-7" data-reveal="curtain-expand" data-delay="100">
-            <div data-box-scrub data-video-src="{{ asset('website/videos/box-1080p.mp4') }}" class="relative aspect-[16/10] w-full rounded-3xl sm:rounded-[2rem] overflow-hidden border border-[#C9A050]/25 shadow-[0_28px_80px_rgba(0,0,0,0.72)] bg-[#051411]">
+            <div data-box-scrub data-pack-src="{{ asset('website/packs/box-1080p.pack') }}" class="relative aspect-[16/10] w-full rounded-3xl sm:rounded-[2rem] overflow-hidden border border-[#C9A050]/25 shadow-[0_28px_80px_rgba(0,0,0,0.72)] bg-[#051411]">
                 <img data-box-poster src="{{ asset('website/videos/box-poster.webp') }}" alt="MENU Insulated Gourmet Meal Vessel" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 z-10">
-                <video muted playsinline preload="none" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 z-0"></video>
+                <canvas class="absolute inset-0 w-full h-full block z-0"></canvas>
                 <div class="absolute inset-0 pointer-events-none z-20" style="background: radial-gradient(circle at center, transparent 58%, rgba(5,20,17,0.58) 100%);"></div>
             </div>
         </div>

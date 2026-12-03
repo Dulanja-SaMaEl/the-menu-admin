@@ -30,6 +30,7 @@
 # Ensure Proper MIME Type for SVG & Web Assets
 <IfModule mod_mime.c>
     AddType image/svg+xml .svg .svgz
+    AddType application/octet-stream .pack
 </IfModule>
 
 # Enable GZIP / Deflate Compression for Fast Mobile App Transfers
@@ -88,7 +89,7 @@
     Header set Connection keep-alive
 
     # Static assets can be cached aggressively and marked immutable
-    <FilesMatch "\.(css|js|woff2|woff|ttf|otf|webp|avif|png|jpg|jpeg|gif|svg|ico|mp4|webm)$">
+    <FilesMatch "\.(css|js|woff2|woff|ttf|otf|webp|avif|png|jpg|jpeg|gif|svg|ico|mp4|webm|pack)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
         Header unset ETag
     </FilesMatch>

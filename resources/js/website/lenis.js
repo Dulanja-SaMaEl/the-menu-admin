@@ -1,22 +1,17 @@
 import Lenis from 'lenis';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
-ScrollTrigger.config({ ignoreMobileResize: true });
 
 let lenisInstance = null;
 
 export function initLenis() {
   const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
+  // Native OS momentum scrolling on touch devices (locked 120fps, zero conflict)
   if (isCoarsePointer) {
-    window.ScrollTrigger = ScrollTrigger;
     return null;
   }
 
   lenisInstance = new Lenis({
-    duration: 0.78,
+    duration: 0.72,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: 'vertical',
     gestureOrientation: 'vertical',
@@ -25,17 +20,13 @@ export function initLenis() {
     infinite: false,
   });
 
-  lenisInstance.on('scroll', ScrollTrigger.update);
-
-  gsap.ticker.add((time) => {
-    lenisInstance.raf(time * 1000);
-  });
-
-  gsap.ticker.lagSmoothing(500, 33);
+  function raf(time) {
+    lenisInstance.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
 
   window.__menuLenis = lenisInstance;
-  window.ScrollTrigger = ScrollTrigger;
-
   return lenisInstance;
 }
 
