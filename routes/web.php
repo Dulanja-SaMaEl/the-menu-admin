@@ -13,20 +13,23 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\WebsiteController;
 
-Route::get('/', function () {
-    if (!auth()->check()) {
-        return redirect()->route('login');
-    }
-    return auth()->user()->role === 'POS'
-        ? redirect()->route('pos.index')
-        : redirect()->route('dashboard');
-});
+// Public Flagship 3D Website Routes (Isolated from Admin Panel & POS Terminal)
+Route::get('/', [WebsiteController::class, 'home'])->name('website.home');
+Route::get('/menu', [WebsiteController::class, 'menu'])->name('website.menu');
+Route::get('/meal-plans', [WebsiteController::class, 'mealPlans'])->name('website.meal-plans');
+Route::get('/catering', [WebsiteController::class, 'catering'])->name('website.catering');
+Route::get('/about', [WebsiteController::class, 'about'])->name('website.about');
+Route::get('/contact', [WebsiteController::class, 'contact'])->name('website.contact');
+Route::post('/contact', [WebsiteController::class, 'submitContact'])
+    ->middleware('throttle:10,1')
+    ->name('website.contact.submit');
+Route::get('/faq', [WebsiteController::class, 'faq'])->name('website.faq');
 
-// Public Terms & Conditions for Google Play & App Store Compliance
-Route::get('/terms', function () {
-    return view('legal.terms');
-})->name('terms');
+// Public Legal Pages (Google Play, Apple App Store & PDPA Compliance)
+Route::get('/terms', [WebsiteController::class, 'terms'])->name('terms');
+Route::get('/privacy', [WebsiteController::class, 'privacy'])->name('privacy');
 
 // Authentication
 Route::middleware('guest')->group(function () {

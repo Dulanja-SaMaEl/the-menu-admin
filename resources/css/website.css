@@ -1,0 +1,355 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/layouts/website.blade.php';
+@source '../views/website/**/*.blade.php';
+@source '../views/components/website/**/*.blade.php';
+@source '../js/website/**/*.js';
+@source '../js/website.js';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-serif: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
+    --font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --color-obsidian: #051411;
+    --color-emerald-deep: #0A2E2A;
+    --color-emerald-surface: #0C2520;
+    --color-emerald-border: #173F37;
+    --color-gold: #C9A050;
+    --color-gold-light: #E6C988;
+    --color-gold-dark: #A67E32;
+    --color-ivory: #F5F2EA;
+    --color-muted: #9CB4AE;
+}
+
+/* =========================================================================
+   MENU — OBSIDIAN EMERALD HAUTE GASTRONOMY DESIGN SYSTEM
+   Glaciar 3D Scroll Engine × The Monolith Editorial Reveal Architecture
+   ========================================================================= */
+
+:root {
+    --menu-bg: #051411;
+    --menu-surface: #0A221D;
+    --menu-gold: #C9A050;
+    --menu-gold-light: #E6C988;
+    --menu-ivory: #F5F2EA;
+    --menu-ease-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    --menu-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --menu-ease-curtain: cubic-bezier(0.85, 0, 0.15, 1);
+}
+
+html {
+    background-color: #051411;
+    color: #F5F2EA;
+}
+
+/* Required Lenis Smooth Scroll Harmony with GSAP ScrollTrigger */
+html.lenis, html.lenis body {
+    height: auto;
+}
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+.lenis.lenis-scrolling iframe {
+    pointer-events: none;
+}
+
+body {
+    background-color: #051411;
+    color: #F5F2EA;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+    background-color: #C9A050;
+    color: #051411;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* Hairline Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #051411;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(201, 160, 80, 0.38);
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(201, 160, 80, 0.75);
+}
+
+/* 1. Glaciar Ultra-Thin Gold Scroll Progress Hairline */
+.menu-scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2.5px;
+    background: linear-gradient(90deg, #A67E32 0%, #C9A050 45%, #FFF1CE 100%);
+    transform-origin: left center;
+    transform: scaleX(0);
+    z-index: 9980;
+    pointer-events: none;
+    will-change: transform;
+    box-shadow: 0 0 14px rgba(201, 160, 80, 0.75);
+}
+
+/* 2. Monolith Architectural Curtain Preloader */
+.menu-preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 9995;
+    background: radial-gradient(circle at 50% 42%, #0B312A 0%, #051411 72%);
+    color: #F5F2EA;
+    transition: transform 680ms var(--menu-ease-curtain);
+    will-change: transform;
+    backface-visibility: hidden;
+}
+.menu-preloader.is-exiting {
+    transform: translateY(-100%);
+    pointer-events: none;
+}
+
+/* Snappy Subpage Editorial Veil */
+.menu-page-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+    background: #051411;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 420ms ease, transform 560ms var(--menu-ease-curtain);
+    will-change: opacity, transform;
+}
+.menu-page-veil.veil-hidden {
+    opacity: 0;
+    transform: translateY(-100%);
+}
+
+/* 3. Smart Floating Navigation */
+#website-nav {
+    transition: background-color 350ms ease, border-color 350ms ease, transform 420ms var(--menu-ease-expo), backdrop-filter 350ms ease;
+    will-change: transform;
+}
+#website-nav.nav-scrolled {
+    background-color: rgba(5, 20, 17, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom-color: rgba(201, 160, 80, 0.22);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+}
+#website-nav.nav-hidden {
+    transform: translateY(-105%);
+}
+
+/* 4. THE MONOLITH — Bold Bidirectional 3D ScrollReveal Variants */
+[data-reveal] {
+    opacity: 0;
+    will-change: transform, opacity, filter, clip-path;
+    transition-property: opacity, transform, filter, clip-path;
+    transition-duration: var(--reveal-duration, 920ms);
+    transition-delay: var(--reveal-delay, 0ms);
+    transition-timing-function: var(--menu-ease-expo);
+}
+
+/* Snappy reset when scrolling back out of view */
+[data-reveal].is-resetting {
+    transition-duration: 300ms !important;
+    transition-delay: 0ms !important;
+}
+
+[data-reveal="fade-up"] {
+    transform: translate3d(0, 75px, 0);
+}
+[data-reveal="fade-down"] {
+    transform: translate3d(0, -65px, 0);
+}
+[data-reveal="fade-left"] {
+    transform: translate3d(-85px, 0, 0);
+}
+[data-reveal="fade-right"] {
+    transform: translate3d(85px, 0, 0);
+}
+[data-reveal="horizontal-slide-left"] {
+    transform: translate3d(-115px, 24px, 0) scale3d(0.94, 0.94, 1);
+}
+[data-reveal="horizontal-slide-right"] {
+    transform: translate3d(115px, 24px, 0) scale3d(0.94, 0.94, 1);
+}
+[data-reveal="scale-up"] {
+    transform: scale3d(0.82, 0.82, 1) translate3d(0, 65px, 0);
+}
+[data-reveal="blur-focus"] {
+    transform: translate3d(0, 60px, 0) scale3d(0.90, 0.90, 1);
+    filter: blur(8px);
+}
+[data-reveal="split-mask"] {
+    transform: translate3d(0, 95px, 0) rotateZ(1.8deg);
+    clip-path: inset(0 0 100% 0);
+}
+[data-reveal="curtain-expand"] {
+    transform: scale3d(0.84, 0.84, 1) translate3d(0, 70px, 0);
+    clip-path: inset(12% 8% 12% 8% round 24px);
+}
+[data-reveal="card-lift"] {
+    transform: perspective(1100px) rotateX(24deg) translate3d(0, 95px, 0) scale3d(0.85, 0.85, 1);
+    transform-origin: center bottom;
+}
+[data-reveal="card-flip-left"] {
+    transform: perspective(1100px) rotateY(-24deg) rotateX(10deg) translate3d(-65px, 75px, 0) scale3d(0.86, 0.86, 1);
+    transform-origin: center center;
+}
+[data-reveal="card-flip-right"] {
+    transform: perspective(1100px) rotateY(24deg) rotateX(10deg) translate3d(65px, 75px, 0) scale3d(0.86, 0.86, 1);
+    transform-origin: center center;
+}
+[data-reveal="counter-pop"] {
+    transform: scale3d(0.58, 0.58, 1) translate3d(0, 70px, 0);
+    transition-timing-function: var(--menu-ease-spring);
+}
+[data-reveal="line-wipe"] {
+    opacity: 1;
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+[data-reveal="skew-up"] {
+    transform: translate3d(0, 75px, 0) skewY(5deg);
+}
+
+[data-reveal].is-revealed {
+    opacity: 1 !important;
+    transform: perspective(1100px) translate3d(0, 0, 0) scale3d(1, 1, 1) rotateX(0deg) rotateY(0deg) rotateZ(0deg) skewY(0deg) !important;
+    filter: blur(0px) !important;
+    clip-path: inset(0% 0% 0% 0% round 0px) !important;
+}
+[data-reveal="curtain-expand"].is-revealed {
+    clip-path: inset(0% 0% 0% 0% round 2rem) !important;
+}
+[data-reveal="line-wipe"].is-revealed {
+    transform: scaleX(1) !important;
+}
+
+/* 5. Glaciar Specular Gold Shimmer Sweep */
+.menu-shimmer-card {
+    position: relative;
+    overflow: hidden;
+}
+.menu-shimmer-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        115deg,
+        transparent 22%,
+        rgba(230, 201, 136, 0.22) 48%,
+        rgba(255, 255, 255, 0.12) 52%,
+        transparent 78%
+    );
+    transform: translateX(-135%);
+    pointer-events: none;
+    z-index: 5;
+}
+.menu-shimmer-card.shimmer-active::after,
+.menu-shimmer-card:hover::after {
+    animation: menuSpecularSweep 1.1s var(--menu-ease-expo) forwards;
+}
+
+@keyframes menuSpecularSweep {
+    0% { transform: translateX(-135%); }
+    100% { transform: translateX(135%); }
+}
+
+/* 6. Infinite Editorial Marquee Ribbon */
+.menu-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: menuMarquee 30s linear infinite;
+    will-change: transform;
+}
+.menu-marquee-track:hover {
+    animation-play-state: paused;
+}
+@keyframes menuMarquee {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
+}
+
+/* 7. Tactile Luxury Glass Surfaces */
+.menu-glass {
+    background: linear-gradient(145deg, rgba(10, 34, 29, 0.84), rgba(5, 20, 17, 0.92));
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(201, 160, 80, 0.24);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.menu-glass-subtle {
+    background: rgba(10, 34, 29, 0.58);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.text-gold-gradient {
+    background: linear-gradient(120deg, #FFF1CE 0%, #E6C988 35%, #C9A050 75%, #F2DCAA 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.tracking-ultra {
+    letter-spacing: 0.28em;
+}
+
+.no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* Seamless Dark Obsidian Edge-Melt Mask for Dish Photography (Eliminates White Studio Corners) */
+.menu-dish-mask {
+    -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000000 52%, rgba(0, 0, 0, 0.78) 66%, rgba(0, 0, 0, 0.2) 82%, transparent 95%);
+    mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000000 52%, rgba(0, 0, 0, 0.78) 66%, rgba(0, 0, 0, 0.2) 82%, transparent 95%);
+}
+
+/* Lighter GPU-only transforms on mobile screens for guaranteed 60fps */
+@media (max-width: 767px) {
+    [data-reveal="blur-focus"] {
+        filter: none;
+        transform: translate3d(0, 36px, 0) scale3d(0.96, 0.96, 1);
+    }
+    [data-reveal="card-flip-left"],
+    [data-reveal="card-flip-right"],
+    [data-reveal="card-lift"] {
+        transform: translate3d(0, 44px, 0) scale3d(0.95, 0.95, 1);
+    }
+    [data-reveal="curtain-expand"] {
+        clip-path: none;
+        transform: translate3d(0, 40px, 0) scale3d(0.95, 0.95, 1);
+    }
+}
+
+

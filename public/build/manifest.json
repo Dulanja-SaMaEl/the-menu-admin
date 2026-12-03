@@ -1,6 +1,10 @@
 {
+  "_module.esm-BNBtj0fv.js": {
+    "file": "assets/module.esm-BNBtj0fv.js",
+    "name": "module.esm"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-ZbOaulzF.css",
+    "file": "assets/app-thB74eAo.css",
     "name": "app",
     "names": [
       "app.css"
@@ -8,10 +12,31 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/css/website.css": {
+    "file": "assets/website-BAu0x6Je.css",
+    "name": "website",
+    "names": [
+      "website.css"
+    ],
+    "src": "resources/css/website.css",
+    "isEntry": true
+  },
   "resources/js/app.js": {
-    "file": "assets/app-BhC9ZGI2.js",
+    "file": "assets/app-00Qxfcdp.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_module.esm-BNBtj0fv.js"
+    ]
+  },
+  "resources/js/website.js": {
+    "file": "assets/website-BRjbOf_W.js",
+    "name": "website",
+    "src": "resources/js/website.js",
+    "isEntry": true,
+    "imports": [
+      "_module.esm-BNBtj0fv.js"
+    ]
   }
 }
