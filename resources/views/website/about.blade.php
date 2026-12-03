@@ -60,7 +60,7 @@
     <!-- Visual Showcase Banner (Using Frame from Scene 3) -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-8">
         <div data-reveal="curtain-expand" class="relative rounded-[2.25rem] overflow-hidden border border-[#C9A050]/25 aspect-[21/9] min-h-[280px] flex items-end">
-            <img src="{{ asset('website/frames/journey/frame_080.webp') }}" alt="MENU Sri Lankan culinary spread" loading="lazy" class="absolute inset-0 w-full h-full object-cover">
+            <img src="{{ asset('website/videos/spread-poster.webp') }}" alt="MENU Sri Lankan culinary spread" loading="lazy" class="absolute inset-0 w-full h-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-t from-[#051411] via-[#051411]/45 to-transparent"></div>
             <div class="relative z-10 p-8 sm:p-12 flex flex-col sm:flex-row sm:items-end justify-between gap-6 w-full">
                 <div>

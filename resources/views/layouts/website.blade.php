@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     @if(request()->routeIs('website.home'))
-        <link rel="preload" as="image" href="{{ asset('website/frames/journey/frame_000.webp') }}" type="image/webp" fetchpriority="high">
+        <link rel="preload" as="image" href="{{ asset('website/videos/journey-poster.webp') }}" type="image/webp" fetchpriority="high">
     @endif
 
     @vite(['resources/css/website.css', 'resources/js/website.js'])

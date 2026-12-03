@@ -10,21 +10,22 @@
      Pure uninterrupted cinematic canvas — zero AI HUDs or synthetic telemetry
      ========================================================================= --}}
 <section id="menu-3d-stage"
-         data-frames-base="{{ asset('website/frames/journey') }}"
+         data-video-src="{{ asset('website/videos/journey-1080p.mp4') }}"
          class="relative w-full min-h-[100dvh] h-[100dvh] overflow-hidden bg-[#051411] select-none">
 
-    <!-- 3D Perspective Canvas + 0ms Instant First Paint -->
+    <!-- Full 1920x1080 Hardware-Decoded GPU Video Stage + 0ms Quality-92 Instant Poster -->
     <div id="menu-3d-canvas-wrap" class="absolute inset-0 w-full h-full will-change-transform pointer-events-none z-0">
         <img id="menu-3d-poster-fallback"
-             src="{{ asset('website/frames/journey/frame_000.webp') }}"
+             src="{{ asset('website/videos/journey-poster.webp') }}"
              alt="MENU Signature Sri Lankan Curry Bowl"
-             class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
+             class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 z-10"
              fetchpriority="high">
-        <canvas id="menu-3d-canvas" class="relative z-10 w-full h-full block"></canvas>
+        <video id="menu-3d-video"
+               muted
+               playsinline
+               preload="none"
+               class="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 z-0"></video>
     </div>
-
-    <!-- Subtle Floating Warm Gold Motes -->
-    <canvas id="menu-ember-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
 
     <!-- Soft Obsidian Vignettes for Editorial Legibility -->
     <div class="absolute inset-0 pointer-events-none z-10"
@@ -243,11 +244,12 @@
             </div>
         </div>
 
-        <!-- Clean Unobstructed 72-Frame Scroll-Scrubbed Gourmet Box -->
+        <!-- Clean Unobstructed Full 1080p Scroll-Scrubbed Gourmet Box -->
         <div class="lg:col-span-7" data-reveal="curtain-expand" data-delay="100">
-            <div data-box-scrub data-frames-base="{{ asset('website/frames/box') }}" class="relative aspect-[16/10] w-full rounded-3xl sm:rounded-[2rem] overflow-hidden border border-[#C9A050]/25 shadow-[0_28px_80px_rgba(0,0,0,0.72)] bg-[#051411]">
-                <canvas class="w-full h-full block"></canvas>
-                <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at center, transparent 58%, rgba(5,20,17,0.58) 100%);"></div>
+            <div data-box-scrub data-video-src="{{ asset('website/videos/box-1080p.mp4') }}" class="relative aspect-[16/10] w-full rounded-3xl sm:rounded-[2rem] overflow-hidden border border-[#C9A050]/25 shadow-[0_28px_80px_rgba(0,0,0,0.72)] bg-[#051411]">
+                <img data-box-poster src="{{ asset('website/videos/box-poster.webp') }}" alt="MENU Insulated Gourmet Meal Vessel" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 z-10">
+                <video muted playsinline preload="none" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 z-0"></video>
+                <div class="absolute inset-0 pointer-events-none z-20" style="background: radial-gradient(circle at center, transparent 58%, rgba(5,20,17,0.58) 100%);"></div>
             </div>
         </div>
     </div>
@@ -282,7 +284,7 @@
                         <img src="{{ $dish->image_url }}"
                              alt="{{ $dish->name }}"
                              loading="lazy"
-                             onerror="this.src='{{ asset('website/frames/journey/frame_080.webp') }}'"
+                             onerror="this.src='{{ asset('website/videos/spread-poster.webp') }}'"
                              class="menu-card-img w-full h-full object-cover scale-[1.08] group-hover:scale-[1.15] transition-transform duration-700">
                     </div>
                     <div class="absolute inset-0 bg-gradient-to-t from-[#051411] via-transparent to-transparent pointer-events-none"></div>

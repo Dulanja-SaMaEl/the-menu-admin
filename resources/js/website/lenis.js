@@ -10,19 +10,18 @@ let lenisInstance = null;
 export function initLenis() {
   const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
-  // On touch devices, native OS momentum scrolling is inherently 120fps and jank-free
   if (isCoarsePointer) {
     window.ScrollTrigger = ScrollTrigger;
     return null;
   }
 
   lenisInstance = new Lenis({
-    duration: 1.0,
+    duration: 0.78,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: 'vertical',
     gestureOrientation: 'vertical',
     smoothWheel: true,
-    wheelMultiplier: 0.95,
+    wheelMultiplier: 1.05,
     infinite: false,
   });
 

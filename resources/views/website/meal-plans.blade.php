@@ -30,11 +30,12 @@
                 </div>
             </div>
 
-            <!-- Interactive 72-Frame Scroll-Scrubbed Box Canvas (Scene 4) -->
+            <!-- Full 1080p Scroll-Scrubbed Gourmet Box -->
             <div class="lg:col-span-6" data-reveal="curtain-expand" data-delay="120">
-                <div data-box-scrub data-frames-base="{{ asset('website/frames/box') }}" class="relative aspect-[16/10] w-full rounded-3xl sm:rounded-[2rem] overflow-hidden border border-[#C9A050]/30 shadow-[0_30px_80px_rgba(0,0,0,0.75)] bg-[#051411]">
-                    <canvas class="w-full h-full block"></canvas>
-                    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at center, transparent 58%, rgba(5,20,17,0.58) 100%);"></div>
+                <div data-box-scrub data-video-src="{{ asset('website/videos/box-1080p.mp4') }}" class="relative aspect-[16/10] w-full rounded-3xl sm:rounded-[2rem] overflow-hidden border border-[#C9A050]/30 shadow-[0_30px_80px_rgba(0,0,0,0.75)] bg-[#051411]">
+                    <img data-box-poster src="{{ asset('website/videos/box-poster.webp') }}" alt="MENU Insulated Gourmet Meal Vessel" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 z-10">
+                    <video muted playsinline preload="none" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 z-0"></video>
+                    <div class="absolute inset-0 pointer-events-none z-20" style="background: radial-gradient(circle at center, transparent 58%, rgba(5,20,17,0.58) 100%);"></div>
                 </div>
             </div>
         </div>

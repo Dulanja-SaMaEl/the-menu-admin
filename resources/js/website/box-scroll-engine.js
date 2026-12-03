@@ -1,8 +1,7 @@
 /**
- * MENU — Ultra-Light Scene 4 Scroll-Scrubbed Meal Box Engine
- * - 36 crisp WebP frames (~480 KB total — 82% lighter!)
- * - Strictly lazy-loaded ONLY when scrolled near viewport (0 bytes on initial hero load)
- * - Strict 3-slot concurrency pool + demand-driven RAF loop (0% idle CPU)
+ * MENU — Full 1920x1080 RAM-Buffered Scene 4 Gourmet Meal Box Scrub Engine
+ * - 0 bytes transferred on initial page load (lazy-fetched into RAM Blob only when scrolled near!)
+ * - Full 1080p 143-frame razor-sharp hardware-decoded scrubbing (zero quality drop!)
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -13,113 +12,57 @@ export function initBoxScrollEngine() {
   const containers = Array.from(document.querySelectorAll('[data-box-scrub]'));
   if (!containers.length) return;
 
-  const TOTAL_FRAMES = 36;
-  const MAX_CONCURRENT = 3;
-
   containers.forEach((container) => {
-    const canvas = container.querySelector('canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
-    if (!ctx) return;
+    const video = container.querySelector('video');
+    const poster = container.querySelector('img[data-box-poster]');
+    const videoUrl = container.getAttribute('data-video-src');
+    if (!video || !videoUrl) return;
 
-    const baseUrl = (container.getAttribute('data-frames-base') || '/website/frames/box').replace(/\/$/, '');
-    const frames = new Array(TOTAL_FRAMES);
-    const status = new Uint8Array(TOTAL_FRAMES);
-    const queue = [];
-    let inFlight = 0;
-
-    let currentFrame = 0;
-    let targetFrame = 0;
+    let duration = 0;
+    let ready = false;
+    let targetProgress = 0;
+    let currentProgress = 0;
     let visible = false;
     let rafId = null;
+    let loaded = false;
 
-    function srcFor(i) {
-      return `${baseUrl}/frame_${String(i).padStart(3, '0')}.webp`;
-    }
-
-    function enqueue(i) {
-      if (i < 0 || i >= TOTAL_FRAMES || status[i] !== 0) return;
-      status[i] = 1;
-      queue.push(i);
-      pump();
-    }
-
-    function pump() {
-      while (inFlight < MAX_CONCURRENT && queue.length > 0) {
-        const idx = queue.shift();
-        if (status[idx] !== 1) continue;
-        status[idx] = 2;
-        inFlight++;
-
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          inFlight--;
-          frames[idx] = img;
-          status[idx] = 3;
-          if (idx === Math.round(currentFrame) || idx === 0) draw(Math.round(currentFrame));
-          pump();
-        };
-        img.onerror = () => {
-          inFlight--;
-          status[idx] = 4;
-          pump();
-        };
-        img.src = srcFor(idx);
+    function markReady() {
+      if (video.duration && Number.isFinite(video.duration) && video.duration > 0) {
+        duration = video.duration;
+        ready = true;
+        video.pause();
+        try {
+          video.currentTime = Math.min(duration - 0.04, targetProgress * duration);
+        } catch (_) {}
+        video.style.opacity = '1';
+        if (poster) {
+          setTimeout(() => { poster.style.opacity = '0'; }, 80);
+        }
+        wake();
       }
     }
 
-    function bestFrame(idx) {
-      if (frames[idx]?.complete && frames[idx].naturalWidth > 0) return frames[idx];
-      for (let d = 1; d < TOTAL_FRAMES; d++) {
-        if (idx - d >= 0 && frames[idx - d]?.complete && frames[idx - d].naturalWidth > 0) return frames[idx - d];
-        if (idx + d < TOTAL_FRAMES && frames[idx + d]?.complete && frames[idx + d].naturalWidth > 0) return frames[idx + d];
-      }
-      return frames[0];
-    }
+    video.addEventListener('loadedmetadata', markReady, { once: true });
+    video.addEventListener('loadeddata', () => {
+      if (!ready) markReady();
+    }, { once: true });
 
-    function draw(idx) {
-      const img = bestFrame(Math.max(0, Math.min(TOTAL_FRAMES - 1, idx)));
-      if (!img) return;
-      const cw = canvas.width;
-      const ch = canvas.height;
-      const iw = img.naturalWidth || 960;
-      const ih = img.naturalHeight || 540;
-      const ratio = Math.max(cw / iw, ch / ih);
-      const nw = iw * ratio;
-      const nh = ih * ratio;
-      ctx.drawImage(img, (cw - nw) / 2, (ch - nh) / 2, nw, nh);
-    }
-
-    let lastW = 0;
-    function resize(force = false) {
-      const rect = container.getBoundingClientRect();
-      if (!force && Math.abs(rect.width - lastW) < 4) return;
-      lastW = rect.width;
-      const maxDpr = window.innerWidth < 1024 ? 1.25 : 1.75;
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-      canvas.width = Math.max(300, Math.round(rect.width * dpr));
-      canvas.height = Math.max(200, Math.round(rect.height * dpr));
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      draw(Math.round(currentFrame));
-    }
-
-    resize(true);
-    let rTimer = null;
-    window.addEventListener('resize', () => {
-      clearTimeout(rTimer);
-      rTimer = setTimeout(() => resize(false), 140);
-    }, { passive: true });
-
-    let started = false;
-    function loadSequence() {
-      if (started) return;
-      started = true;
-      // Sparse keyframes first, then fill cleanly via 3-slot concurrency pool
-      for (let i = 0; i < TOTAL_FRAMES; i += 4) enqueue(i);
-      enqueue(TOTAL_FRAMES - 1);
-      for (let i = 0; i < TOTAL_FRAMES; i++) enqueue(i);
+    function loadIntoRam() {
+      if (loaded) return;
+      loaded = true;
+      fetch(videoUrl)
+        .then((res) => {
+          if (!res.ok) throw new Error('Box video fetch failed');
+          return res.blob();
+        })
+        .then((blob) => {
+          video.src = URL.createObjectURL(blob);
+          video.load();
+        })
+        .catch(() => {
+          video.src = videoUrl;
+          video.load();
+        });
     }
 
     function wake() {
@@ -130,12 +73,17 @@ export function initBoxScrollEngine() {
     function tick() {
       rafId = null;
       if (!visible) return;
-      const prev = Math.round(currentFrame);
-      const diff = targetFrame - currentFrame;
-      currentFrame += diff * 0.18;
-      const next = Math.round(currentFrame);
-      if (next !== prev) draw(next);
-      if (Math.abs(diff) > 0.05) {
+      const diff = targetProgress - currentProgress;
+      currentProgress += diff * 0.28;
+
+      if (ready && duration > 0 && !video.seeking) {
+        const desired = Math.max(0, Math.min(duration - 0.04, currentProgress * duration));
+        if (Math.abs(video.currentTime - desired) > 0.014) {
+          video.currentTime = desired;
+        }
+      }
+
+      if (Math.abs(diff) > 0.0005 || (ready && video.seeking)) {
         rafId = requestAnimationFrame(tick);
       }
     }
@@ -145,27 +93,28 @@ export function initBoxScrollEngine() {
         entries.forEach((entry) => {
           visible = entry.isIntersecting;
           if (visible) {
-            loadSequence();
+            loadIntoRam();
             wake();
           } else if (rafId) {
             cancelAnimationFrame(rafId);
             rafId = null;
           }
         });
-      }, { rootMargin: '420px 0px 420px 0px' });
+      }, { rootMargin: '500px 0px 500px 0px' });
       obs.observe(container);
     } else {
-      loadSequence();
+      loadIntoRam();
     }
 
     ScrollTrigger.create({
       trigger: container,
-      start: 'top 88%',
-      end: 'bottom 20%',
-      scrub: 0.4,
+      start: 'top 86%',
+      end: 'bottom 22%',
+      scrub: true,
       invalidateOnRefresh: true,
       onUpdate: (self) => {
-        targetFrame = self.progress * (TOTAL_FRAMES - 1);
+        loadIntoRam();
+        targetProgress = self.progress;
         wake();
       },
     });

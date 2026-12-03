@@ -1,11 +1,8 @@
 /**
- * MENU — The Monolith Bidirectional 3D ScrollReveal Engine
- * - Mirrors Monolith's exact viewport trigger discipline:
- *   PC triggers cleanly inside the active 75% viewing zone so you WATCH
- *   the bold 3D card-lift, card-flip, split-mask, and curtain-expand animations play!
- * - Bidirectional: resets gracefully when scrolled back below viewport
- *   (unless `data-reveal-once="true"` is set) so scrolling up & down stays alive!
- * - Bottom-of-page guarantee: elements near page footer always reveal completely.
+ * MENU — Crisp, Refined Content Reveal Engine
+ * - Uses native IntersectionObserver (zero scroll-event jank!)
+ * - Reveals cleanly once when entering bottom 88% of viewport so content NEVER
+ *   flashes blank or disappears when reading/scrolling back up.
  */
 export function initScrollReveal() {
   const elements = Array.from(document.querySelectorAll('[data-reveal]'));
@@ -14,71 +11,51 @@ export function initScrollReveal() {
   elements.forEach((el) => {
     const delay = el.getAttribute('data-delay');
     const duration = el.getAttribute('data-duration');
-    if (delay) el.style.setProperty('--reveal-delay', `${delay}ms`);
+    if (delay) el.style.setProperty('--reveal-delay', `${Math.min(parseInt(delay, 10) || 0, 260)}ms`);
     if (duration) el.style.setProperty('--reveal-duration', `${duration}ms`);
   });
 
-  let ticking = false;
-
-  function evaluateAll() {
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    const vw = window.innerWidth || document.documentElement.clientWidth;
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    const docHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-    const remainingScroll = Math.max(0, docHeight - (scrollY + vh));
-
-    const baseTriggerRatio = vw >= 768 ? 0.78 : 0.88;
-    let triggerLine = vh * baseTriggerRatio;
-
-    // Smoothly expand trigger line down to viewport floor as user nears page bottom
-    if (remainingScroll < 320) {
-      const bottomFactor = 1 - remainingScroll / 320;
-      triggerLine = triggerLine + (vh - 10 - triggerLine) * bottomFactor;
+  function startObserver() {
+    if (!('IntersectionObserver' in window)) {
+      elements.forEach((el) => el.classList.add('is-revealed'));
+      return;
     }
 
-    elements.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      const once = el.getAttribute('data-reveal-once') === 'true';
-      const alreadyRevealed = el.classList.contains('is-revealed');
-
-      const entryOffset = vw >= 768 ? Math.min(rect.height * 0.14, 48) : 0;
-      const inView = (rect.top + entryOffset <= triggerLine && rect.bottom >= 20) || remainingScroll < 60;
-
-      if (inView) {
-        if (!alreadyRevealed) {
-          el.classList.remove('is-resetting');
-          el.classList.add('is-revealed');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
         }
-      } else if (!once && alreadyRevealed && rect.top >= vh * 0.96) {
-        // Bidirectional Monolith reset when scrolled back above the element
-        el.classList.add('is-resetting');
-        el.classList.remove('is-revealed');
-      }
-    });
-  }
-
-  function requestEval() {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        evaluateAll();
       });
-    }
-  }
+    }, {
+      root: null,
+      rootMargin: '0px 0px -8% 0px',
+      threshold: 0.01,
+    });
 
-  function cascadeEvaluate() {
-    requestEval();
-    [80, 240, 520, 950].forEach((ms) => setTimeout(evaluateAll, ms));
-  }
+    elements.forEach((el) => observer.observe(el));
 
-  window.addEventListener('scroll', requestEval, { passive: true, capture: true });
-  window.addEventListener('resize', requestEval, { passive: true });
+    // Bottom-of-page & fast-scroll safety net
+    window.addEventListener('scroll', () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      const scrollY = window.scrollY || 0;
+      const docH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+      if (docH - (scrollY + vh) < 120) {
+        elements.forEach((el) => {
+          if (!el.classList.contains('is-revealed')) {
+            el.classList.add('is-revealed');
+            observer.unobserve(el);
+          }
+        });
+      }
+    }, { passive: true });
+  }
 
   if (window.__menu_preloader_done) {
-    cascadeEvaluate();
+    startObserver();
   } else {
-    window.addEventListener('menu_preloader_done', cascadeEvaluate, { once: true });
-    setTimeout(cascadeEvaluate, 1300);
+    window.addEventListener('menu_preloader_done', startObserver, { once: true });
+    setTimeout(startObserver, 1100);
   }
 }

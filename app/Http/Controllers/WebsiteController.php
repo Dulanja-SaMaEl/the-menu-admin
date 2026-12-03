@@ -20,7 +20,7 @@ class WebsiteController extends Controller
         }
 
         // If already generated in public/website/thumbs, serve directly as static WebP via LiteSpeed (0 PHP overhead)
-        $staticRel = 'website/thumbs/food_' . $food->id . '.webp';
+        $staticRel = 'website/thumbs/food_' . $food->id . '_hd.webp';
         if (is_file(public_path($staticRel))) {
             return asset($staticRel);
         }
@@ -29,7 +29,7 @@ class WebsiteController extends Controller
     }
 
     /**
-     * On-demand WebP thumbnail generator (600x412, ~18-25KB vs 250KB 1024x1024 JPEG).
+     * On-demand Retina HD WebP thumbnail generator (880x605 @ quality 90 — crystal sharp on 2x displays, 4x lighter than raw JPEG).
      * Writes directly into public/website/thumbs/ so subsequent hits bypass PHP completely.
      */
     public function dishThumb(Food $food)
@@ -46,7 +46,7 @@ class WebsiteController extends Controller
         }
 
         $thumbDir = public_path('website/thumbs');
-        $thumbPath = $thumbDir . DIRECTORY_SEPARATOR . 'food_' . $food->id . '.webp';
+        $thumbPath = $thumbDir . DIRECTORY_SEPARATOR . 'food_' . $food->id . '_hd.webp';
 
         if (! is_file($thumbPath) && function_exists('imagewebp')) {
             try {
@@ -66,8 +66,8 @@ class WebsiteController extends Controller
                     if ($srcImg) {
                         $sw = imagesx($srcImg);
                         $sh = imagesy($srcImg);
-                        $tw = 600;
-                        $th = 412;
+                        $tw = 880;
+                        $th = 605;
 
                         // Center-crop to 16:11 aspect ratio
                         $srcRatio = $sw / max(1, $sh);
@@ -88,7 +88,7 @@ class WebsiteController extends Controller
                         imagealphablending($dstImg, false);
                         imagesavealpha($dstImg, true);
                         imagecopyresampled($dstImg, $srcImg, 0, 0, $sx, $sy, $tw, $th, $cropW, $cropH);
-                        @imagewebp($dstImg, $thumbPath, 76);
+                        @imagewebp($dstImg, $thumbPath, 90);
                         imagedestroy($dstImg);
                         imagedestroy($srcImg);
                     }
