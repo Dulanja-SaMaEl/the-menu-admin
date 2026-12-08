@@ -5,6 +5,7 @@
             categories: @json($categories),
             checkoutUrl: @json(route('pos.checkout')),
             recentOrdersUrl: @json(route('pos.recentOrders')),
+            customerSearchUrl: @json(route('pos.customers.search')),
             csrfToken: @json(csrf_token()),
             shiftSales: @json($shiftSales ?? 0),
             shiftOrderCount: @json($shiftOrderCount ?? 0),
@@ -16,6 +17,7 @@
                 categories: config.categories,
                 checkoutUrl: config.checkoutUrl,
                 recentOrdersUrl: config.recentOrdersUrl,
+                customerSearchUrl: config.customerSearchUrl,
                 csrfToken: config.csrfToken,
                 shiftSales: Number(config.shiftSales || 0),
                 shiftOrderCount: Number(config.shiftOrderCount || 0),
@@ -28,6 +30,10 @@
                 tableNumber: '',
                 customerName: '',
                 customerPhone: '',
+                matchedCustomer: null,
+                customerSuggestions: [],
+                showCustomerDropdown: false,
+                customerSearchTimer: null,
                 orderNotes: '',
                 paymentMethod: 'Cash', // Cash, Card, Online
                 discountType: 'none', // none, 5, 10, 15, 20, custom
@@ -245,6 +251,9 @@
                     this.tableNumber = '';
                     this.customerName = '';
                     this.customerPhone = '';
+                    this.matchedCustomer = null;
+                    this.customerSuggestions = [];
+                    this.showCustomerDropdown = false;
                     this.orderNotes = '';
                     this.playTone(300, 'sine', 0.06);
                 },
@@ -264,6 +273,53 @@
                 setBags(count) {
                     this.bagCount = Math.max(0, count);
                     this.playTone(600, 'sine', 0.03);
+                },
+
+                // Live POS Customer Search & Returning Guest Autofill
+                searchCustomers(query) {
+                    clearTimeout(this.customerSearchTimer);
+                    this.customerSearchTimer = setTimeout(async () => {
+                        try {
+                            const url = `${this.customerSearchUrl}?q=${encodeURIComponent((query || '').trim())}`;
+                            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                            const data = await res.json();
+                            if (data.success) {
+                                this.customerSuggestions = data.customers || [];
+                                this.showCustomerDropdown = this.customerSuggestions.length > 0;
+                            }
+                        } catch (e) {
+                            this.customerSuggestions = [];
+                        }
+                    }, 180);
+                },
+
+                onCustomerPhoneInput() {
+                    if (this.matchedCustomer && this.customerPhone.trim() !== this.matchedCustomer.phone) {
+                        this.matchedCustomer = null;
+                    }
+                    this.searchCustomers(this.customerPhone);
+                },
+
+                onCustomerNameInput() {
+                    if (!this.customerPhone.trim() && this.customerName.trim().length >= 2) {
+                        this.searchCustomers(this.customerName);
+                    }
+                },
+
+                selectCustomer(cust) {
+                    this.customerPhone = cust.phone;
+                    this.customerName = cust.name;
+                    this.matchedCustomer = cust;
+                    this.showCustomerDropdown = false;
+                    this.playTone(950, 'sine', 0.05);
+                },
+
+                clearCustomer() {
+                    this.customerPhone = '';
+                    this.customerName = '';
+                    this.matchedCustomer = null;
+                    this.customerSuggestions = [];
+                    this.showCustomerDropdown = false;
                 },
 
                 setExactCash() {
@@ -464,6 +520,9 @@
                         // Set completed order for success modal
                         this.lastCompletedOrder = {
                             code: data.order_code,
+                            customerName: data.customer_name || null,
+                            customerPhone: data.customer_phone || null,
+                            customerVisits: data.customer_visits || null,
                             total: data.total_price,
                             change: data.change_amount || 0,
                             paymentMethod: this.paymentMethod,
@@ -730,6 +789,81 @@
                                     :class="tableNumber === t ? 'bg-[#C9A050] text-[#051411] font-black' : 'bg-white/5 text-gray-400 hover:text-white'"
                                     class="px-2 py-1 rounded-lg text-[10px] font-bold border border-white/10 shrink-0"
                                     x-text="t"></button>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Optional Customer Phone & Name Capture with Returning Guest Auto-Fill -->
+                <div class="relative pt-0.5" @click.away="showCustomerDropdown = false">
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <!-- Phone Input (Primary Lookup Key) -->
+                        <div class="relative">
+                            <svg class="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                            </svg>
+                            <input type="tel"
+                                   x-model="customerPhone"
+                                   @focus="searchCustomers(customerPhone)"
+                                   @input="onCustomerPhoneInput()"
+                                   placeholder="Phone (Optional)"
+                                   autocomplete="off"
+                                   class="w-full pl-7 pr-2 py-1.5 bg-black/40 border rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none transition-colors"
+                                   :class="matchedCustomer ? 'border-[#C9A050]/70 bg-[#C9A050]/5' : 'border-white/15 focus:border-[#C9A050]'">
+                        </div>
+
+                        <!-- Name Input + Quick Clear -->
+                        <div class="relative">
+                            <svg class="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                            <input type="text"
+                                   x-model="customerName"
+                                   @input="onCustomerNameInput()"
+                                   placeholder="Customer Name"
+                                   autocomplete="off"
+                                   class="w-full pl-7 pr-6 py-1.5 bg-black/40 border rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none transition-colors"
+                                   :class="matchedCustomer ? 'border-[#C9A050]/70 bg-[#C9A050]/5' : 'border-white/15 focus:border-[#C9A050]'">
+                            <button type="button"
+                                    x-show="customerPhone.trim() !== '' || customerName.trim() !== ''"
+                                    @click="clearCustomer()"
+                                    title="Clear customer"
+                                    style="display: none;"
+                                    class="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-gray-400 hover:text-white rounded cursor-pointer">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Returning Customer Badge -->
+                    <div x-show="matchedCustomer"
+                         style="display: none;"
+                         class="mt-1.5 flex items-center justify-between px-2.5 py-1 rounded-lg bg-[#C9A050]/15 border border-[#C9A050]/35 text-[10px]">
+                        <span class="font-bold text-[#E6C988] truncate">
+                            ★ Returning Guest · <span x-text="matchedCustomer?.total_orders"></span> <span x-text="matchedCustomer?.total_orders === 1 ? 'visit' : 'visits'"></span>
+                        </span>
+                        <span class="text-gray-300 font-semibold shrink-0 ml-2">
+                            Spent Rs. <span x-text="format(matchedCustomer?.total_spent || 0)"></span>
+                        </span>
+                    </div>
+
+                    <!-- Instant Autocomplete Dropdown -->
+                    <div x-show="showCustomerDropdown && customerSuggestions.length > 0"
+                         style="display: none;"
+                         class="absolute left-0 right-0 top-full mt-1 z-40 bg-[#071D19] border border-[#C9A050]/40 rounded-xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto pos-scrollbar">
+                        <div class="px-2.5 py-1 bg-black/40 border-b border-white/10 text-[9px] font-black uppercase tracking-wider text-[#C9A050]">
+                            Saved POS Customers — Tap to Fill
+                        </div>
+                        <template x-for="cust in customerSuggestions" :key="cust.id">
+                            <button type="button"
+                                    @click="selectCustomer(cust)"
+                                    class="w-full px-2.5 py-2 text-left hover:bg-[#C9A050]/15 flex items-center justify-between gap-2 border-b border-white/5 last:border-b-0 transition-colors cursor-pointer">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-white truncate" x-text="cust.name"></p>
+                                    <p class="text-[10px] text-[#C9A050] font-semibold" x-text="cust.phone"></p>
+                                </div>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/10 text-gray-300 font-bold shrink-0"
+                                      x-text="cust.total_orders + (cust.total_orders === 1 ? ' visit' : ' visits')"></span>
+                            </button>
                         </template>
                     </div>
                 </div>
@@ -1059,6 +1193,12 @@
                                 </div>
                                 <p class="text-xs text-gray-400 mt-1">
                                     <span x-text="ord.time"></span> • <span x-text="ord.items_count"></span> items • <span x-text="ord.payment_method"></span>
+                                    <template x-if="ord.customer && ord.customer !== 'Walk-in Customer'">
+                                        <span> • <span class="text-gray-200 font-semibold" x-text="ord.customer"></span></span>
+                                    </template>
+                                    <template x-if="ord.customer_phone">
+                                        <span class="text-[#C9A050] font-semibold" x-text="' (' + ord.customer_phone + ')'"></span>
+                                    </template>
                                 </p>
                             </div>
 
@@ -1121,6 +1261,9 @@
                                 </div>
                                 <p class="text-xs text-gray-400 mt-1">
                                     <span x-text="(held.cart ? held.cart.length : 0) + ' items'"></span> • Total: Rs. <span x-text="format(held.total)"></span>
+                                    <template x-if="held.customerName || held.customerPhone">
+                                        <span class="text-[#C9A050] font-semibold" x-text="' • ' + [held.customerName, held.customerPhone].filter(Boolean).join(' · ')"></span>
+                                    </template>
                                 </p>
                             </div>
 
@@ -1167,6 +1310,14 @@
                 <p class="text-xs text-gray-300 mt-1 font-medium">
                     Order Ref: <span class="font-bold text-[#C9A050]" x-text="lastCompletedOrder?.code"></span>
                 </p>
+                <template x-if="lastCompletedOrder?.customerName || lastCompletedOrder?.customerPhone">
+                    <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C9A050]/15 border border-[#C9A050]/35 text-[11px] font-bold text-[#E6C988]">
+                        <span x-text="[lastCompletedOrder?.customerName, lastCompletedOrder?.customerPhone].filter(Boolean).join(' • ')"></span>
+                        <template x-if="lastCompletedOrder?.customerVisits">
+                            <span class="text-[10px] text-emerald-300" x-text="'(' + lastCompletedOrder.customerVisits + (lastCompletedOrder.customerVisits === 1 ? 'st visit' : ' visits') + ')'"></span>
+                        </template>
+                    </div>
+                </template>
 
                 <!-- Change Return Highlight -->
                 <template x-if="lastCompletedOrder?.change > 0">

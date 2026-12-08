@@ -257,13 +257,13 @@
         <span>{{ $orderMeta['cashier_name'] ?? ($order->user->name ?? 'Main Counter') }}</span>
     </div>
 
-    @if(!empty($order->customer_name) && !str_starts_with($order->customer_name, 'Table ') && $order->customer_name !== 'Walk-in Customer')
+    @if(!empty($order->customer_name) && !str_starts_with($order->customer_name, 'Table ') && !in_array($order->customer_name, ['Walk-in Customer', 'Delivery Customer', 'POS Customer'], true))
         <div class="row">
             <span>Customer:</span>
             <span class="bold">{{ $order->customer_name }}</span>
         </div>
     @endif
-    @if(!empty($order->customer_phone))
+    @if(!empty($order->customer_phone) && strtoupper(trim($order->customer_phone)) !== 'N/A')
         <div class="row">
             <span>Contact Phone:</span>
             <span>{{ $order->customer_phone }}</span>

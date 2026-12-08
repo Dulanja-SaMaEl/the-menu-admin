@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Food;
 use App\Models\Order;
+use App\Models\PosCustomer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -143,7 +144,15 @@ class PosController extends Controller
         $orderType = $data['order_type'] ?? 'takeaway';
         $tableNumber = trim((string) ($data['table_number'] ?? ''));
         $customerName = trim((string) ($data['customer_name'] ?? ''));
-        $customerPhone = trim((string) ($data['customer_phone'] ?? ''));
+        $rawCustomerPhone = trim((string) ($data['customer_phone'] ?? ''));
+        $normalizedPhone = PosCustomer::normalizePhone($rawCustomerPhone);
+
+        if ($rawCustomerPhone !== '' && ($normalizedPhone === null || strlen(preg_replace('/\D+/', '', $normalizedPhone)) < 7)) {
+            return response()->json([
+                'message' => 'Please enter a valid customer phone number (at least 7 digits), or leave it blank for walk-in checkout.',
+            ], 422);
+        }
+
         $orderNotes = trim((string) ($data['notes'] ?? ''));
         $paymentMethod = $data['payment_method'] ?? 'Cash';
         $cashTendered = isset($data['cash_tendered']) ? (float) $data['cash_tendered'] : null;
@@ -156,13 +165,13 @@ class PosController extends Controller
         // Address label formatted according to order type
         if ($orderType === 'dine_in') {
             $address = 'Dine-In • Table ' . ($tableNumber ?: 'Counter');
-            $resolvedCustomerName = $customerName ?: ('Table ' . ($tableNumber ?: 'Guest'));
+            $fallbackCustomerName = 'Table ' . ($tableNumber ?: 'Guest');
         } elseif ($orderType === 'delivery') {
             $address = 'Counter Dispatch / Delivery';
-            $resolvedCustomerName = $customerName ?: 'Delivery Customer';
+            $fallbackCustomerName = 'Delivery Customer';
         } else {
             $address = 'Walk-in Counter Sale';
-            $resolvedCustomerName = $customerName ?: 'Walk-in Customer';
+            $fallbackCustomerName = 'Walk-in Customer';
         }
 
         // Structured metadata stored in pod_notes for audit and thermal receipt
@@ -184,19 +193,48 @@ class PosController extends Controller
             'notes' => $orderNotes ?: null,
         ];
 
-        // Persist order inside atomic transaction
-        $orderId = DB::transaction(function () use (
-            $lines, $finalTotal, $userId, $orderType, $paymentMethod, $resolvedCustomerName,
-            $customerPhone, $address, $discountAmount, $metadata, $now
+        // Persist customer record + order inside atomic transaction
+        $result = DB::transaction(function () use (
+            $lines, $finalTotal, $userId, $orderType, $paymentMethod, $customerName,
+            $fallbackCustomerName, $normalizedPhone, $address, $discountAmount, $metadata, $now
         ) {
+            $posCustomer = null;
+
+            if ($normalizedPhone !== null) {
+                $posCustomer = PosCustomer::where('phone', $normalizedPhone)->lockForUpdate()->first();
+
+                if ($posCustomer) {
+                    if ($customerName !== '' && $customerName !== $posCustomer->name) {
+                        $posCustomer->name = $customerName;
+                    }
+                    $posCustomer->total_orders = (int) $posCustomer->total_orders + 1;
+                    $posCustomer->total_spent = round((float) $posCustomer->total_spent + $finalTotal, 2);
+                    $posCustomer->last_visit_at = $now;
+                    $posCustomer->save();
+                } else {
+                    $posCustomer = PosCustomer::create([
+                        'name' => $customerName !== '' ? $customerName : 'POS Customer',
+                        'phone' => $normalizedPhone,
+                        'total_orders' => 1,
+                        'total_spent' => $finalTotal,
+                        'last_visit_at' => $now,
+                    ]);
+                }
+            }
+
+            $resolvedCustomerName = $customerName !== ''
+                ? $customerName
+                : ($posCustomer?->name ?: $fallbackCustomerName);
+
             $nextSeq = (DB::table('orders')->max('id') ?? 0) + 1;
             $orderNumber = 'ORD-' . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
 
             $orderId = DB::table('orders')->insertGetId([
                 'user_id' => $userId,
+                'pos_customer_id' => $posCustomer?->id,
                 'order_number' => $orderNumber,
                 'customer_name' => $resolvedCustomerName,
-                'customer_phone' => $customerPhone ?: 'N/A',
+                'customer_phone' => $normalizedPhone ?: 'N/A',
                 'delivery_address' => $address,
                 'address' => $address,
                 'total_price' => $finalTotal,
@@ -233,15 +271,23 @@ class PosController extends Controller
                 ]);
             }
 
-            return $orderId;
+            return [
+                'order_id' => $orderId,
+                'pos_customer' => $posCustomer,
+                'resolved_name' => $resolvedCustomerName,
+            ];
         });
 
-        $order = Order::findOrFail($orderId);
+        $order = Order::findOrFail($result['order_id']);
+        $savedCustomer = $result['pos_customer'];
 
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
             'order_code' => $order->order_number ?: ('ORD-' . str_pad($order->id, 5, '0', STR_PAD_LEFT)),
+            'customer_name' => $savedCustomer?->name ?: ($customerName !== '' ? $customerName : null),
+            'customer_phone' => $savedCustomer?->phone ?: $normalizedPhone,
+            'customer_visits' => $savedCustomer ? (int) $savedCustomer->total_orders : null,
             'subtotal' => $subtotal,
             'discount_amount' => $discountAmount,
             'bag_count' => $bagCount,
@@ -249,6 +295,52 @@ class PosController extends Controller
             'total_price' => (float) $order->total_price,
             'change_amount' => $changeAmount,
             'receipt_url' => route('pos.receipt', $order),
+        ]);
+    }
+
+    /**
+     * Instant returning-customer autocomplete lookup for POS cashiers.
+     */
+    public function searchCustomers(Request $request)
+    {
+        $rawQuery = trim((string) $request->query('q', ''));
+        $digitsQuery = preg_replace('/\D+/', '', $rawQuery) ?? '';
+        $normalizedQuery = PosCustomer::normalizePhone($rawQuery);
+
+        $query = PosCustomer::query();
+
+        if ($rawQuery !== '') {
+            $query->where(function ($q) use ($rawQuery, $digitsQuery, $normalizedQuery) {
+                $q->where('name', 'like', '%' . $rawQuery . '%')
+                  ->orWhere('phone', 'like', '%' . $rawQuery . '%');
+
+                if ($digitsQuery !== '' && $digitsQuery !== $rawQuery) {
+                    $q->orWhere('phone', 'like', '%' . $digitsQuery . '%');
+                }
+                if ($normalizedQuery !== null && $normalizedQuery !== $rawQuery) {
+                    $q->orWhere('phone', 'like', $normalizedQuery . '%');
+                }
+            });
+        }
+
+        $customers = $query
+            ->orderByDesc('last_visit_at')
+            ->orderByDesc('total_orders')
+            ->limit($rawQuery === '' ? 6 : 8)
+            ->get()
+            ->map(fn (PosCustomer $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'phone' => $c->phone,
+                'total_orders' => (int) $c->total_orders,
+                'total_spent' => (float) $c->total_spent,
+                'last_visit' => $c->last_visit_at ? $c->last_visit_at->diffForHumans() : null,
+            ])
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'customers' => $customers,
         ]);
     }
 
@@ -282,6 +374,7 @@ class PosController extends Controller
                     'time' => $order->created_at->format('h:i A'),
                     'date' => $order->created_at->format('M d, Y'),
                     'customer' => $order->customer_name ?: 'Walk-in Customer',
+                    'customer_phone' => (!empty($order->customer_phone) && strtoupper($order->customer_phone) !== 'N/A') ? $order->customer_phone : null,
                     'order_type' => $orderType,
                     'type_label' => ucfirst(str_replace('_', ' ', $orderType)),
                     'table_number' => $meta['table_number'] ?? null,

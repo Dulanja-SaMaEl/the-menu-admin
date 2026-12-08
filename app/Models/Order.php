@@ -22,6 +22,7 @@ class Order extends Model
         'order_number',
         'customer_name',
         'customer_phone',
+        'pos_customer_id',
         'delivery_address',
         'dinner_address',
         'total_amount',
@@ -131,6 +132,11 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function posCustomer()
+    {
+        return $this->belongsTo(PosCustomer::class);
     }
 
     public function driver()

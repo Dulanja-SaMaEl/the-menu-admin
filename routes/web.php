@@ -45,6 +45,7 @@ Route::middleware(['auth', 'not_chef'])->group(function () {
     Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
     Route::get('/pos/receipt/{order}', [PosController::class, 'receipt'])->name('pos.receipt');
     Route::get('/pos/recent-orders', [PosController::class, 'recentOrders'])->name('pos.recentOrders');
+    Route::get('/pos/customers/search', [PosController::class, 'searchCustomers'])->name('pos.customers.search');
 });
 
 // Authenticated Administrative Application Routes (Strictly restricted from POS accounts)
@@ -109,6 +110,9 @@ Route::middleware(['auth', 'not_pos'])->group(function () {
         
         // Customers Management
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/pos-export', [CustomerController::class, 'exportPosCustomers'])->name('customers.pos.export');
+        Route::put('/customers/pos/{posCustomer}', [CustomerController::class, 'updatePosCustomer'])->name('customers.pos.update');
+        Route::delete('/customers/pos/{posCustomer}', [CustomerController::class, 'destroyPosCustomer'])->name('customers.pos.destroy');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
         
         // Reports & Analytics Management

@@ -88,13 +88,15 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
             'Line Total (Rs.)',
             'Payment Method',
             'Cashier / Staff',
+            'Customer Name',
+            'Customer Phone',
         ];
 
         $totQty = 0;
         $totRev = 0.0;
 
         if ($items->isEmpty()) {
-            $rows[] = ['1', '—', '—', '—', 'No POS sales recorded within this date range', '—', '—', '—', '—', 0, 0, 0, '—', '—'];
+            $rows[] = ['1', '—', '—', '—', 'No POS sales recorded within this date range', '—', '—', '—', '—', 0, 0, 0, '—', '—', '—', '—'];
             $this->lastDataRow = count($rows);
         } else {
             foreach ($items as $idx => $it) {
@@ -129,6 +131,10 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
 
                 $payMethod = $order?->payment_method ?: 'Cash';
                 $cashier = $order?->user?->name ?: 'POS Terminal';
+                $custName = $order?->customer_name ?: 'Walk-in Customer';
+                $custPhone = (!empty($order?->customer_phone) && strtoupper($order->customer_phone) !== 'N/A')
+                    ? $order->customer_phone
+                    : '—';
 
                 $rows[] = [
                     $idx + 1,
@@ -145,6 +151,8 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
                     $lineTotal,
                     $payMethod,
                     $cashier,
+                    $custName,
+                    $custPhone,
                 ];
             }
             $this->lastDataRow = count($rows);
@@ -166,6 +174,8 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
             $totRev,
             '',
             '',
+            '',
+            '',
         ];
         $this->grandTotalRow = count($rows);
 
@@ -175,9 +185,9 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
     public function styles(Worksheet $sheet): array
     {
         // Title Block
-        $sheet->mergeCells('A1:N1');
-        $sheet->mergeCells('A2:N2');
-        $sheet->mergeCells('A3:N3');
+        $sheet->mergeCells('A1:P1');
+        $sheet->mergeCells('A2:P2');
+        $sheet->mergeCells('A3:P3');
 
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setARGB('FF0A2E2A');
         $sheet->getStyle('A2')->getFont()->setItalic(true)->setSize(10)->getColor()->setARGB('FF4B5563');
@@ -187,7 +197,7 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
         $sheet->getRowDimension($this->headerRow)->setRowHeight(24);
 
         // Header Styling
-        $headerRange = 'A' . $this->headerRow . ':N' . $this->headerRow;
+        $headerRange = 'A' . $this->headerRow . ':P' . $this->headerRow;
         $sheet->getStyle($headerRange)->applyFromArray([
             'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF0A2E2A']],
@@ -198,7 +208,7 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
         // Data Rows Styling
         $firstDataRow = $this->headerRow + 1;
         if ($this->lastDataRow >= $firstDataRow) {
-            $dataRange = 'A' . $firstDataRow . ':N' . $this->lastDataRow;
+            $dataRange = 'A' . $firstDataRow . ':P' . $this->lastDataRow;
             $sheet->getStyle($dataRange)->applyFromArray([
                 'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFE2E8F0']]],
             ]);
@@ -212,13 +222,13 @@ class PosMealsDetailedSheet implements FromArray, WithTitle, WithStyles, ShouldA
             // Zebra striping
             for ($r = $firstDataRow; $r <= $this->lastDataRow; $r++) {
                 if ($r % 2 === 0) {
-                    $sheet->getStyle('A' . $r . ':N' . $r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF9FAF8');
+                    $sheet->getStyle('A' . $r . ':P' . $r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF9FAF8');
                 }
             }
         }
 
         // Grand Total row styling
-        $gtRange = 'A' . $this->grandTotalRow . ':N' . $this->grandTotalRow;
+        $gtRange = 'A' . $this->grandTotalRow . ':P' . $this->grandTotalRow;
         $sheet->getStyle($gtRange)->applyFromArray([
             'font' => ['bold' => true, 'color' => ['argb' => 'FF0A2E2A']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFFEF3C7']],
