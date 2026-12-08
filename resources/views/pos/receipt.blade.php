@@ -76,6 +76,14 @@
             margin-top: 2px;
         }
 
+        .store-phone {
+            font-size: 11px;
+            font-weight: 700;
+            color: #000000;
+            margin-top: 3px;
+            letter-spacing: 0.4px;
+        }
+
         .sep {
             border-top: 1px dashed #222222;
             margin: 7px 0;
@@ -215,6 +223,7 @@
         <div class="brand">MENU</div>
         <div class="slogan">Crafted Flavours • Authentic Hospitality</div>
         <div class="tagline">Gourmet Dining &amp; Daily Buffet Counter</div>
+        <div class="store-phone">Tel: 0741945451</div>
 
         <div class="order-badge">
             @if($orderType === 'dine_in')
